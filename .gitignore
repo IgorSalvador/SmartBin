@@ -1,0 +1,151 @@
+# ============================================================
+# SmartBin — .gitignore
+# Cobre: ASP.NET Core (.NET 8), Entity Framework, PlatformIO,
+#         Wokwi, Visual Studio, VS Code e ambientes locais.
+# ============================================================
+
+# ----------------------------------------------------------
+# ASP.NET Core / .NET
+# ----------------------------------------------------------
+bin/
+obj/
+out/
+publish/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.rsuser
+
+# NuGet
+*.nupkg
+*.snupkg
+**/[Pp]ackages/
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Entity Framework migrations snapshot gerado em runtime
+# (mantenha os arquivos de migração, apenas ignore artefatos de build)
+# Nada extra — bin/obj já cobrem isso
+
+# Segredos e configurações de ambiente local
+appsettings.Production.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+**/secrets.json
+
+# Banco de dados local
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+logs/
+**/*.log
+
+# Certificados e chaves
+*.pfx
+*.pem
+*.key
+*.cer
+*.p12
+
+# Arquivos temporários e caches .NET
+*.tmp
+.dotnet/
+.dotnet-tools.json.lock
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# ----------------------------------------------------------
+# Visual Studio
+# ----------------------------------------------------------
+.vs/
+*.VC.db
+*.VC.opendb
+*.ncb
+*.sdf
+*.opensdf
+*.vspx
+*.vssettings
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+*.ilk
+*.meta
+*.pdb
+*.iobj
+*.ipdb
+
+# ----------------------------------------------------------
+# VS Code
+# ----------------------------------------------------------
+.vscode/
+    
+# ----------------------------------------------------------
+# PlatformIO (SmartBin.Wowki)
+# ----------------------------------------------------------
+.pio/
+.pioenvs/
+.piolibdeps/
+.clang_complete
+.gcc-flags.json
+
+# ----------------------------------------------------------
+# Wokwi
+# ----------------------------------------------------------
+# wokwi.toml e diagram.json devem ser versionados.
+# Apenas caches locais do simulador são ignorados:
+*.wokwi-cache
+
+# ----------------------------------------------------------
+# Docker / Containers
+# ----------------------------------------------------------
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# ----------------------------------------------------------
+# Sistema Operacional
+# ----------------------------------------------------------
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.nfs*
+
+# ----------------------------------------------------------
+# Ferramentas de build e CI
+# ----------------------------------------------------------
+.fake/
+.fake

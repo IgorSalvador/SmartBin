@@ -1,0 +1,483 @@
+@page "/dashboard"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smart Bin - Dashboard</title>
+    <style>
+        :root {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #172033;
+            background: #f4f6f8;
+        }
+
+        body {
+            margin: 0;
+        }
+
+        header {
+            padding: 24px 32px;
+            background: #172033;
+            color: white;
+        }
+
+        main {
+            padding: 24px 32px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(23, 32, 51, 0.08);
+        }
+
+        .card h2 {
+            margin: 0 0 8px;
+            font-size: 15px;
+            color: #5c667a;
+        }
+
+        .metric {
+            font-size: 34px;
+            font-weight: 700;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(23, 32, 51, 0.08);
+        }
+
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f3;
+        }
+
+        th {
+            background: #f9fafb;
+            color: #5c667a;
+            font-size: 13px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .Normal { background: #e7f7ed; color: #116b33; }
+        .Alert { background: #fff5db; color: #8a5a00; }
+        .Critical { background: #fde8e8; color: #9b1c1c; }
+
+        .muted {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .progress {
+            height: 10px;
+            background: #edf0f3;
+            border-radius: 999px;
+            overflow: hidden;
+            min-width: 120px;
+        }
+
+        .progress > div {
+            height: 100%;
+            background: #172033;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Smart Bin - Monitoramento de Resíduos Urbanos</h1>
+    <p>Dashboard de acompanhamento das lixeiras inteligentes via MQTT.</p>
+</header>
+
+<main>
+    <section class="grid">
+        <div class="card">
+            <h2>Total de lixeiras</h2>
+            <div class="metric" id="totalBins">0</div>
+        </div>
+        <div class="card">
+            <h2>Normal</h2>
+            <div class="metric" id="normalBins">0</div>
+        </div>
+        <div class="card">
+            <h2>Alerta</h2>
+            <div class="metric" id="alertBins">0</div>
+        </div>
+        <div class="card">
+            <h2>Crítico</h2>
+            <div class="metric" id="criticalBins">0</div>
+        </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 24px;">
+        <h2>Última medição recebida</h2>
+        <div id="lastMeasurement" class="muted">Aguardando dados...</div>
+    </section>
+
+    <section>
+        <h2>Lixeiras monitoradas</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Identificador</th>
+                <th>Nome</th>
+                <th>Localização</th>
+                <th>Nível</th>
+                <th>Status</th>
+                <th>Última leitura</th>
+            </tr>
+            </thead>
+            <tbody id="binsTableBody">
+            <tr>
+                <td colspan="6" class="muted">Carregando...</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+    const dashboardSummaryUrl = '@Url.Content("~/api/dashboard/summary")';
+    const refreshIntervalInMilliseconds = 5000;
+
+    let isLoadingDashboard = false;
+
+    const formatDate = value => {
+        if (!value) {
+            return '-';
+        }
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return '-';
+        }
+
+        return date.toLocaleString('pt-BR');
+    };
+
+    const normalizeStatus = status => {
+        if (status === null || status === undefined) {
+            return null;
+        }
+
+        const value = String(status).trim().toLowerCase();
+
+        if (value === '1' || value === 'normal') {
+            return 'Normal';
+        }
+
+        if (value === '2' || value === 'alert' || value === 'alerta') {
+            return 'Alert';
+        }
+
+        if (
+            value === '3' ||
+            value === 'critical' ||
+            value === 'critico' ||
+            value === 'crítico'
+        ) {
+            return 'Critical';
+        }
+
+        return status;
+    };
+
+    const statusText = status => {
+        const normalized = normalizeStatus(status);
+
+        if (normalized === 'Normal') {
+            return 'Normal';
+        }
+
+        if (normalized === 'Alert') {
+            return 'Alerta';
+        }
+
+        if (normalized === 'Critical') {
+            return 'Crítico';
+        }
+
+        return normalized ?? '-';
+    };
+
+    const statusClass = status => {
+        const normalized = normalizeStatus(status);
+
+        if (normalized === 'Normal') {
+            return 'Normal';
+        }
+
+        if (normalized === 'Alert') {
+            return 'Alert';
+        }
+
+        if (normalized === 'Critical') {
+            return 'Critical';
+        }
+
+        return 'Normal';
+    };
+
+    const formatPercent = value => {
+        const number = Number(value);
+
+        if (Number.isNaN(number)) {
+            return '0';
+        }
+
+        return number.toFixed(2);
+    };
+
+    const clampPercent = value => {
+        const number = Number(value);
+
+        if (Number.isNaN(number)) {
+            return 0;
+        }
+
+        if (number < 0) {
+            return 0;
+        }
+
+        if (number > 100) {
+            return 100;
+        }
+
+        return number;
+    };
+
+    const escapeHtml = value => {
+        if (value === null || value === undefined) {
+            return '-';
+        }
+
+        return String(value)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+    };
+
+    const setText = (elementId, value) => {
+        const element = document.getElementById(elementId);
+
+        if (!element) {
+            return;
+        }
+
+        element.innerText = value ?? '-';
+    };
+
+    const showDashboardError = message => {
+        let errorElement = document.getElementById('dashboardError');
+
+        if (!errorElement) {
+            console.error(message);
+            return;
+        }
+
+        errorElement.innerText = message;
+        errorElement.style.display = 'block';
+    };
+
+    const clearDashboardError = () => {
+        const errorElement = document.getElementById('dashboardError');
+
+        if (!errorElement) {
+            return;
+        }
+
+        errorElement.innerText = '';
+        errorElement.style.display = 'none';
+    };
+
+    async function fetchDashboardSummary() {
+        const response = await fetch(dashboardSummaryUrl, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            },
+            cache: 'no-store'
+        });
+
+        const responseText = await response.text();
+
+        if (!response.ok) {
+            console.error('Erro ao carregar dashboard:', {
+                url: dashboardSummaryUrl,
+                status: response.status,
+                statusText: response.statusText,
+                body: responseText
+            });
+
+            throw new Error(`Falha ao carregar dashboard. Status HTTP: ${response.status}`);
+        }
+
+        if (!responseText || responseText.trim() === '') {
+            throw new Error('A API retornou uma resposta vazia.');
+        }
+
+        try {
+            return JSON.parse(responseText);
+        } catch (error) {
+            console.error('A resposta da API não é um JSON válido:', {
+                url: dashboardSummaryUrl,
+                body: responseText
+            });
+
+            throw new Error('A resposta da API não é um JSON válido.');
+        }
+    }
+
+    function renderCounters(data) {
+        setText('totalBins', data.totalBins ?? 0);
+        setText('normalBins', data.normalBins ?? 0);
+        setText('alertBins', data.alertBins ?? 0);
+        setText('criticalBins', data.criticalBins ?? 0);
+    }
+
+    function renderLastMeasurement(data) {
+        const lastMeasurement = document.getElementById('lastMeasurement');
+
+        if (!lastMeasurement) {
+            return;
+        }
+
+        if (!data.lastMeasurement) {
+            lastMeasurement.innerText = 'Aguardando dados...';
+            return;
+        }
+
+        const measurement = data.lastMeasurement;
+
+        const binId = escapeHtml(measurement.binId ?? measurement.externalId ?? '-');
+        const fillLevel = formatPercent(measurement.fillLevelPercent);
+        const status = measurement.status;
+        const statusCssClass = statusClass(status);
+        const statusLabel = statusText(status);
+        const measuredAt = formatDate(
+            measurement.measuredAtUtc ??
+            measurement.measuredAt ??
+            measurement.receivedAtUtc ??
+            measurement.receivedAt
+        );
+
+        lastMeasurement.innerHTML = `
+            <strong>${binId}</strong> -
+            ${fillLevel}% -
+            <span class="badge ${statusCssClass}">${statusLabel}</span>
+            <br><span class="muted">${measuredAt}</span>
+        `;
+    }
+
+    function renderBinsTable(data) {
+        const tbody = document.getElementById('binsTableBody');
+
+        if (!tbody) {
+            return;
+        }
+
+        tbody.innerHTML = '';
+
+        if (!data.bins || data.bins.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="muted">Nenhuma lixeira cadastrada até o momento.</td></tr>';
+            return;
+        }
+
+        for (const bin of data.bins) {
+            const measurement = bin.currentMeasurement;
+
+            const fill = measurement?.fillLevelPercent ?? 0;
+            const fillFormatted = formatPercent(fill);
+            const fillWidth = clampPercent(fill);
+
+            const status = measurement?.status ?? '-';
+            const measuredAt = formatDate(
+                measurement?.measuredAtUtc ??
+                measurement?.measuredAt ??
+                measurement?.receivedAtUtc ??
+                measurement?.receivedAt
+            );
+
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td>${escapeHtml(bin.externalId)}</td>
+                <td>${escapeHtml(bin.name)}</td>
+                <td>${escapeHtml(bin.location ?? '-')}</td>
+                <td>
+                    <div>${fillFormatted}%</div>
+                    <div class="progress">
+                        <div style="width: ${fillWidth}%"></div>
+                    </div>
+                </td>
+                <td>
+                    <span class="badge ${statusClass(status)}">${statusText(status)}</span>
+                </td>
+                <td>${measuredAt}</td>
+            `;
+
+            tbody.appendChild(row);
+        }
+    }
+
+    async function loadDashboard() {
+        if (isLoadingDashboard) {
+            return;
+        }
+
+        isLoadingDashboard = true;
+
+        try {
+            clearDashboardError();
+
+            console.log('Carregando dashboard pela URL:', dashboardSummaryUrl);
+
+            const data = await fetchDashboardSummary();
+
+            renderCounters(data);
+            renderLastMeasurement(data);
+            renderBinsTable(data);
+        } catch (error) {
+            console.error('Falha ao carregar dashboard:', error);
+
+            showDashboardError(
+                'Não foi possível carregar os dados do dashboard. Verifique se a API está publicada corretamente no IIS.'
+            );
+        } finally {
+            isLoadingDashboard = false;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadDashboard();
+        setInterval(loadDashboard, refreshIntervalInMilliseconds);
+    });
+</script>
+</body>
+</html>

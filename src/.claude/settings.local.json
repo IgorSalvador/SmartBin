@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//d/Software Development/Projects/SmartBin/**)"
+    ]
+  }
+}
