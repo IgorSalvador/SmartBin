@@ -150,7 +150,7 @@ Prefixo `SMARTBIN_` sobrescreve qualquer valor do appsettings:
 
 ```powershell
 $env:SMARTBIN_ConnectionStrings__DefaultConnection = "server=localhost;port=3306;database=smartbin;user=smartbin_app;password=SUA_SENHA;TreatTinyAsBoolean=true;"
-$env:SMARTBIN_Mqtt__Host = "127.0.0.1"
+$env:SMARTBIN_Mqtt__Host = "localhost"
 $env:SMARTBIN_Mqtt__Port = "1883"
 $env:SMARTBIN_Mqtt__Topic = "lixeira/nivel"
 ```
@@ -160,7 +160,7 @@ $env:SMARTBIN_Mqtt__Topic = "lixeira/nivel"
 Em `src/SmartBin.Wowki/sketch.ino`, configure:
 
 ```cpp
-const char* MQTT_HOST = "SEU_IP_DO_BROKER";
+const char* MQTT_HOST = "host.wokwi.internal";
 ```
 
 ---
