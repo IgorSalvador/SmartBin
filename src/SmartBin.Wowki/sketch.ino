@@ -11,7 +11,7 @@ const char* WIFI_PASS = "";
 // MQTT
 // Broker anonimo: sem usuario e senha
 // ================================
-const char* MQTT_HOST = "";
+const char* MQTT_HOST = "host.wokwi.internal";
 const uint16_t MQTT_PORT = 1883;
 const char* MQTT_TOPIC = "lixeira/nivel";
 
