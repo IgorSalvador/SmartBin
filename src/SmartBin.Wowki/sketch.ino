@@ -239,10 +239,11 @@ void loop() {
     lastPublishAt = now;
 
     char payload[200];
+
     snprintf(
       payload,
       sizeof(payload),
-      "{\"deviceId\":\"bin01\",\"distanceCm\":%.1f,\"fillPercent\":%d,\"status\":\"%s\",\"ts\":%lu}",
+      "{\"binId\":\"bin07\",\"distanceCm\":%.1f,\"fillLevelPercent\":%d,\"status\":\"%s\",\"ts\":%lu}",
       distance,
       fill,
       status,
